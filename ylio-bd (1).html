@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>YLIO · Base de Datos</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { background: #0A0E1A; font-family: 'Courier New', monospace; color: #E0E6FF; }
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: #0A0E1A; }
+    ::-webkit-scrollbar-thumb { background: #ffffff22; border-radius: 3px; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+  <script type="text/babel">
+
+    const tables = {
+      PLANT: {
+        color: "#00D4AA",
+        fields: [
+          { name: "id",                    type: "PK",      note: "" },
+          { name: "cliente",               type: "VARCHAR", note: "común" },
+          { name: "nombre_planta",         type: "VARCHAR", note: "común" },
+          { name: "direccion",             type: "VARCHAR", note: "común" },
+          { name: "ciudad",                type: "VARCHAR", note: "Fracttal" },
+          { name: "region",                type: "VARCHAR", note: "Fracttal" },
+          { name: "pais",                  type: "VARCHAR", note: "Fracttal" },
+          { name: "codigo_postal",         type: "VARCHAR", note: "Fracttal" },
+          { name: "latitud",               type: "DECIMAL", note: "común" },
+          { name: "longitud",              type: "DECIMAL", note: "común" },
+          { name: "potencia_dc_kwp",       type: "DECIMAL", note: "común" },
+          { name: "codigo_interno",        type: "VARCHAR", note: "Fracttal" },
+          { name: "tipo",                  type: "ENUM",    note: "Fracttal" },
+          { name: "uso_fv",                type: "ENUM",    note: "Fracttal" },
+          { name: "excedentes",            type: "ENUM",    note: "Fracttal" },
+          { name: "ubicacion_modulos",     type: "ENUM",    note: "Fracttal" },
+          { name: "tipo_estructura",       type: "ENUM",    note: "Fracttal" },
+          { name: "potencia_ac_kwn",       type: "DECIMAL", note: "Fracttal" },
+          { name: "num_inversores",        type: "INT",     note: "Mondas" },
+          { name: "customer_email",        type: "VARCHAR", note: "Mondas" },
+        ]
+      },
+      LAYOUT: {
+        color: "#A78BFA",
+        fields: [
+          { name: "id",                        type: "PK",      note: "" },
+          { name: "plant_id",                  type: "FK",      note: "→ PLANT" },
+          { name: "numero_serie_inversor",     type: "VARCHAR", note: "Mondas" },
+          { name: "numero_inversor",           type: "INT",     note: "Mondas + Plat." },
+          { name: "modelo_inversor",           type: "VARCHAR", note: "Mondas" },
+          { name: "potencia_nominal_inversor", type: "DECIMAL", note: "Mondas" },
+          { name: "mppt",                      type: "VARCHAR", note: "Mondas + Plat." },
+          { name: "mppt_potencia_nominal",     type: "DECIMAL", note: "Mondas" },
+          { name: "entrada_inversor",          type: "VARCHAR", note: "Mondas + Plat." },
+          { name: "entrada_string",            type: "VARCHAR", note: "Mondas + Plat." },
+          { name: "numero_modulos",            type: "INT",     note: "Mondas + Plat." },
+          { name: "modelo_modulo",             type: "VARCHAR", note: "Mondas" },
+          { name: "potencia_modulo",           type: "DECIMAL", note: "Mondas" },
+          { name: "acimut",                    type: "DECIMAL", note: "Mondas" },
+          { name: "inclinacion",               type: "DECIMAL", note: "Mondas" },
+        ]
+      }
+    };
+
+    const noteColors = {
+      "común":          { bg: "#00D4AA22", border: "#00D4AA", text: "#00D4AA" },
+      "Fracttal":       { bg: "#4A9EFF22", border: "#4A9EFF", text: "#4A9EFF" },
+      "Mondas":         { bg: "#FF6B6B22", border: "#FF6B6B", text: "#FF6B6B" },
+      "Mondas + Plat.": { bg: "#FFB74D22", border: "#FFB74D", text: "#FFB74D" },
+      "→ PLANT":        { bg: "#A78BFA22", border: "#A78BFA", text: "#A78BFA" },
+      "":               { bg: "transparent", border: "transparent", text: "transparent" },
+    };
+
+    const exportPlatforms = {
+      PLANT: [
+        { name: "FRACTTAL", color: "#4A9EFF", fields: [
+          "cliente", "nombre_planta", "direccion", "ciudad", "region", "pais",
+          "codigo_postal", "latitud", "longitud", "potencia_dc_kwp → kWn",
+          "codigo_interno", "tipo", "uso_fv", "excedentes",
+          "ubicacion_modulos", "tipo_estructura", "potencia_ac_kwn"
+        ]},
+        { name: "MONDAS", color: "#FF6B6B", fields: [
+          "cliente → Client", "nombre_planta", "direccion", "latitud", "longitud",
+          "potencia_dc_kwp → Nominal Power", "num_inversores", "customer_email"
+        ]},
+      ],
+      LAYOUT: [
+        { name: "MONDAS", color: "#FF6B6B", fields: [
+          "nombre_planta → Project", "numero_serie_inversor → Inverter",
+          "numero_inversor", "modelo_inversor", "potencia_nominal_inversor",
+          "mppt → MPPT", "mppt_potencia_nominal", "entrada_inversor",
+          "entrada_string", "numero_modulos → Number of modules",
+          "modelo_modulo", "potencia_modulo", "acimut → String Azimuth",
+          "inclinacion → String Tilt"
+        ]},
+        { name: "PLATAFORMA INVERSORES", color: "#FFB74D", fields: [
+          "nombre_planta → Project", "numero_serie_inversor → Inverter",
+          "numero_inversor", "mppt → MPPT", "entrada_inversor",
+          "entrada_string", "numero_modulos → Number of modules",
+        ]},
+      ]
+    };
+
+    const legend = {
+      PLANT:  [["común","#00D4AA"],["Fracttal","#4A9EFF"],["Mondas","#FF6B6B"]],
+      LAYOUT: [["Mondas","#FF6B6B"],["Mondas + Plat.","#FFB74D"],["→ PLANT","#A78BFA"]],
+    };
+
+    function App() {
+      const [activeTable, setActiveTable] = React.useState("PLANT");
+      const [hoveredField, setHoveredField] = React.useState(null);
+      const t = tables[activeTable];
+
+      return (
+        <div style={{ minHeight:"100vh", background:"#0A0E1A", padding:"32px 24px" }}>
+
+          {/* Header */}
+          <div style={{ textAlign:"center", marginBottom:"40px" }}>
+            <div style={{ fontSize:"11px", letterSpacing:"6px", color:"#4A9EFF", marginBottom:"8px" }}>YLIO · BASE DE DATOS</div>
+            <h1 style={{ fontSize:"32px", fontWeight:"900", margin:0, color:"#fff", letterSpacing:"-1px" }}>Estructura BD</h1>
+            <div style={{ width:"60px", height:"3px", background:"linear-gradient(90deg, #00D4AA, #A78BFA)", margin:"14px auto 0" }} />
+          </div>
+
+          {/* Relation */}
+          <div style={{ textAlign:"center", marginBottom:"24px", fontSize:"12px", color:"#ffffff44", letterSpacing:"2px" }}>
+            <span style={{ color:"#00D4AA" }}>PLANT</span>
+            <span style={{ color:"#ffffff33" }}> 1 ──── ∞ </span>
+            <span style={{ color:"#A78BFA" }}>LAYOUT</span>
+          </div>
+
+          {/* Tabs */}
+          <div style={{ display:"flex", gap:"8px", justifyContent:"center", marginBottom:"28px" }}>
+            {Object.entries(tables).map(([name, tbl]) => (
+              <button key={name} onClick={() => setActiveTable(name)} style={{
+                padding:"8px 24px",
+                background: activeTable === name ? tbl.color : "transparent",
+                border:`1px solid ${tbl.color}`,
+                color: activeTable === name ? "#0A0E1A" : tbl.color,
+                fontFamily:"'Courier New', monospace",
+                fontWeight:"700", fontSize:"13px", letterSpacing:"2px",
+                cursor:"pointer", borderRadius:"4px", transition:"all 0.2s",
+              }}>
+                {name}
+              </button>
+            ))}
+          </div>
+
+          <div style={{ display:"flex", gap:"24px", maxWidth:"1200px", margin:"0 auto", alignItems:"flex-start", flexWrap:"wrap" }}>
+
+            {/* Table fields */}
+            <div style={{ flex:"1", minWidth:"300px" }}>
+              <div style={{ border:`1px solid ${t.color}`, borderRadius:"8px", overflow:"hidden", boxShadow:`0 0 40px ${t.color}22` }}>
+                <div style={{ background:t.color, padding:"12px 20px", display:"flex", alignItems:"center", gap:"10px" }}>
+                  <div style={{ width:"10px", height:"10px", borderRadius:"50%", background:"#0A0E1A" }} />
+                  <span style={{ fontWeight:"900", fontSize:"15px", color:"#0A0E1A", letterSpacing:"3px" }}>{activeTable}</span>
+                  <span style={{ fontSize:"11px", color:"#0A0E1A88", marginLeft:"auto" }}>{t.fields.length} campos</span>
+                </div>
+                {t.fields.map((f, i) => {
+                  const nc = noteColors[f.note] || noteColors[""];
+                  const isHovered = hoveredField === `${activeTable}-${i}`;
+                  return (
+                    <div key={i}
+                      onMouseEnter={() => setHoveredField(`${activeTable}-${i}`)}
+                      onMouseLeave={() => setHoveredField(null)}
+                      style={{
+                        display:"flex", alignItems:"center", padding:"9px 20px",
+                        borderBottom:"1px solid #ffffff08",
+                        background: isHovered ? "#ffffff08" : i % 2 === 0 ? "#ffffff03" : "transparent",
+                        transition:"background 0.15s", gap:"12px",
+                      }}>
+                      <span style={{ flex:1, fontSize:"13px", color: f.type==="PK" ? t.color : f.type==="FK" ? "#A78BFA" : "#E0E6FF", fontWeight: f.type==="PK" ? "700" : "400" }}>
+                        {f.type==="PK" && "🔑 "}{f.type==="FK" && "🔗 "}{f.name}
+                      </span>
+                      <span style={{ fontSize:"11px", color:"#ffffff44", letterSpacing:"1px" }}>{f.type}</span>
+                      {f.note && (
+                        <span style={{ fontSize:"10px", padding:"2px 8px", borderRadius:"4px", background:nc.bg, border:`1px solid ${nc.border}`, color:nc.text, letterSpacing:"1px", fontWeight:"600", whiteSpace:"nowrap" }}>
+                          {f.note}
+                        </span>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Legend */}
+              <div style={{ display:"flex", gap:"16px", marginTop:"14px", flexWrap:"wrap" }}>
+                {legend[activeTable].map(([label, color]) => (
+                  <div key={label} style={{ display:"flex", alignItems:"center", gap:"6px" }}>
+                    <div style={{ width:"10px", height:"10px", borderRadius:"2px", background:color+"44", border:`1px solid ${color}` }} />
+                    <span style={{ fontSize:"11px", color:"#ffffff66", letterSpacing:"1px" }}>{label}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Exports */}
+            <div style={{ flex:"1", minWidth:"280px", display:"flex", flexDirection:"column", gap:"14px" }}>
+              <div style={{ fontSize:"11px", letterSpacing:"3px", color:"#ffffff44", marginBottom:"4px" }}>
+                EXPORTACIONES DESDE {activeTable}
+              </div>
+              {exportPlatforms[activeTable].map(p => (
+                <div key={p.name} style={{ border:`1px solid ${p.color}44`, borderRadius:"8px", overflow:"hidden" }}>
+                  <div style={{ background:p.color+"22", borderBottom:`1px solid ${p.color}44`, padding:"10px 16px", display:"flex", alignItems:"center", gap:"8px" }}>
+                    <div style={{ width:"8px", height:"8px", borderRadius:"50%", background:p.color }} />
+                    <span style={{ fontWeight:"700", fontSize:"13px", color:p.color, letterSpacing:"2px" }}>{p.name}</span>
+                    <span style={{ fontSize:"11px", color:"#ffffff33", marginLeft:"auto" }}>{p.fields.length} campos</span>
+                  </div>
+                  <div style={{ padding:"8px 0" }}>
+                    {p.fields.map((f, i) => (
+                      <div key={i} style={{ padding:"4px 16px", fontSize:"12px", display:"flex", alignItems:"center", gap:"6px" }}>
+                        {f.includes("→") ? (
+                          <>
+                            <span style={{ color:"#ffffff55" }}>{f.split("→")[0].trim()}</span>
+                            <span style={{ color:p.color }}>→</span>
+                            <span style={{ color:p.color, fontWeight:"600" }}>{f.split("→")[1].trim()}</span>
+                          </>
+                        ) : (
+                          <span style={{ color:"#ffffff88" }}>· {f}</span>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+
+          </div>
+        </div>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+  </script>
+</body>
+</html>
